@@ -6247,6 +6247,64 @@ details.avance[open] > summary {
   }
 }
 
+/* La bannière dessinée par l'IA : elle couvre tout le cadre, bord à bord.
+   Le texte se pose sur sa partie gauche, assombrie par un dégradé (l'IA
+   laisse cette zone calme exprès). */
+
+.heros-plein .heros-fond img {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+.heros-plein .heros-banniere {
+  object-position: 70% center;
+}
+
+.heros-plein .heros-pochette {
+  display: none;
+}
+
+.heros-plein .heros-grille {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: clamp(420px, 46cqw, 620px);
+  padding: 40px 48px;
+  background:
+    linear-gradient(90deg, var(--degrade-bas) 0%, rgb(13 10 20 / 0.7) 32%, rgb(13 10 20 / 0.15) 62%, transparent 80%),
+    linear-gradient(0deg, rgb(13 10 20 / 0.55) 0%, transparent 35%);
+}
+
+.heros-plein .heros-titre {
+  font-size: clamp(2.2rem, 5cqw, 3.4rem);
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.45);
+}
+
+.heros-plein .heros-resume {
+  color: var(--encre);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.5);
+}
+
+@container (max-width: 640px) {
+  .heros-plein .heros-grille {
+    min-height: 560px;
+    padding: 14px;
+    background: linear-gradient(180deg, transparent 30%, var(--voile) 58%, var(--degrade-bas) 88%);
+  }
+
+  .heros-plein .heros-titre {
+    font-size: 1.9rem;
+  }
+
+  /* Cadre vertical : la pochette remplace la bannière quand elle existe. */
+  .heros-avec-pochette .heros-banniere {
+    display: none;
+  }
+
+  .heros-avec-pochette .heros-pochette {
+    display: block;
+  }
+}
+
 /* -------------------------------------- Mini-séries : la page des créateurs */
 
 .creer-tete {
@@ -6392,4 +6450,113 @@ details.avance[open] > summary {
   .heros-affiche:hover {
     transform: rotate(3deg);
   }
+}
+
+/* ------------------------------------------------ Studio : l'IA des séries */
+
+.pastille-ia {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--succes-ligne);
+  background: var(--succes-fond);
+  color: var(--succes);
+  font: 700 0.75rem/1.3 var(--texte);
+}
+
+.pastille-ia-off {
+  border-color: var(--ligne-2);
+  background: var(--releve);
+  color: var(--encre-3);
+}
+
+.import-ia .ajout-partie-titre {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.import-ia .ajout-partie-titre .icone {
+  color: var(--or);
+}
+
+.import-ia-suivi progress {
+  width: 100%;
+}
+
+.etapes-ia {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etape-ia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--encre-3);
+  font-size: 0.92rem;
+}
+
+.etape-ia-en-cours,
+.etape-ia-fait {
+  color: var(--encre);
+}
+
+.etape-ia-erreur {
+  color: var(--erreur);
+}
+
+.etape-ia-puce {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--ligne-2);
+}
+
+.etape-ia-fait .etape-ia-puce {
+  border-color: transparent;
+  background: var(--succes-fond);
+  color: var(--succes);
+}
+
+.etape-ia-erreur .etape-ia-puce {
+  border-color: transparent;
+  background: var(--erreur-fond);
+}
+
+.etape-ia-puce .roue {
+  width: 14px;
+  height: 14px;
+}
+
+.banniere-apercu {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  max-width: 560px;
+  overflow: hidden;
+  padding: 16px;
+  border-radius: var(--rayon-m);
+  border: 1px dashed var(--ligne-2);
+  background: var(--releve);
+  text-align: center;
+}
+
+.banniere-apercu:has(img) {
+  padding: 0;
+  border-style: solid;
+}
+
+.banniere-apercu img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }

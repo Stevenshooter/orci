@@ -10,6 +10,7 @@ import { cheminStockage, inserer, lire, modifier, rpc, supprimer, supprimerFichi
 import { videoIntegree } from "../lib/video.js";
 import { Bouton, Champ, Chargement, Confirmer, Copier, Icone, Message, useDonnees, useTitre } from "../ui.jsx";
 import { useAdmin } from "./Admin.jsx";
+import { ImportEpisode, PanneauIA } from "./SeriesIA.jsx";
 
 const MAX_VIDEO = 50 * 1024 * 1024;
 const FORMATS_VIDEO = { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" };
@@ -149,7 +150,12 @@ export default function Series() {
       <section className="carte pile conseils-video">
         <h2 className="titre-carte">Bien préparer tes vidéos</h2>
         <ul className="liste-conseils">
-          <li>MP4 vertical, 50 Mo au plus par partie. Exporte en 720p : une partie de 1 à 2 minutes pèse alors 5 à 15 Mo.</li>
+          <li>
+            Le plus simple : « Importer un épisode complet ». Orci le découpe en parties d'environ 50 secondes, sans perte de
+            qualité, puis l'IA écrit le résumé et dessine la bannière. Exporte l'épisode en MP4 vertical 720p : chaque partie
+            pèse alors 5 à 10 Mo.
+          </li>
+          <li>Une partie importée seule : MP4 vertical, 50 Mo au plus.</li>
           <li>
             Le plan gratuit de Supabase compte 1 Go de stockage et environ 5 Go de vidéos regardées par mois (à peu près
             500 parties vues). Au-delà, Supabase prévient puis peut limiter tout Orci, paiements compris : passe alors au
@@ -310,12 +316,20 @@ function EditeurSerie({ serie, formateurId, pris, onFermer, onCree, onChange }) 
     }
   }
 
+  // L'IA a écrit le résumé (et peut-être le genre) : le formulaire les montre.
+  function depuisIA(r) {
+    if (!r) return;
+    setF((x) => ({ ...x, synopsis: r.synopsis ?? x.synopsis, genre: x.genre || r.genre || "" }));
+  }
+
   async function supprimerSerie() {
     const fichiers = (serie.episodes ?? []).filter((p) => !p.video.startsWith("youtube:")).map((p) => p.video);
     await supprimer("series", `id=eq.${serie.id}`);
     for (const c of fichiers) supprimerFichier("episodes", c);
-    const image = cheminStockage(serie.pochette_url, "medias");
-    if (image) supprimerFichier("medias", image);
+    for (const u of [serie.pochette_url, serie.banniere_url, ...(serie.captures ?? [])]) {
+      const image = cheminStockage(u, "medias");
+      if (image) supprimerFichier("medias", image);
+    }
     onFermer();
     onChange();
   }
@@ -399,7 +413,9 @@ function EditeurSerie({ serie, formateurId, pris, onFermer, onCree, onChange }) 
             </div>
           </div>
 
-          <Parties serie={serie} onChange={onChange} />
+          <PanneauIA serie={serie} onChange={onChange} onIA={depuisIA} />
+
+          <Parties serie={serie} onChange={onChange} onIA={depuisIA} />
 
           <Confirmer question={`Supprimer « ${serie.titre} » et toutes ses parties ? C'est définitif.`} libelle="Supprimer la série" onConfirmer={supprimerSerie}>
             {(ouvrir) => (
@@ -416,7 +432,7 @@ function EditeurSerie({ serie, formateurId, pris, onFermer, onCree, onChange }) 
   );
 }
 
-function Parties({ serie, onChange }) {
+function Parties({ serie, onChange, onIA }) {
   const parties = serie.episodes ?? [];
   const prochaine = parties.reduce((m, p) => Math.max(m, p.numero), 0) + 1;
   return (
@@ -433,6 +449,7 @@ function Parties({ serie, onChange }) {
       ) : (
         <p className="texte-doux petit">Aucune partie pour l'instant.</p>
       )}
+      <ImportEpisode serie={serie} prochaine={prochaine} onChange={onChange} onIA={onIA} />
       <AjoutPartie key={prochaine} serie={serie} numero={prochaine} onAjout={onChange} />
     </div>
   );
@@ -564,7 +581,7 @@ function AjoutPartie({ serie, numero, onAjout }) {
   const occupe = Boolean(envoi);
   return (
     <div className="ajout-partie pile">
-      <p className="ajout-partie-titre">Ajouter la partie {numero}</p>
+      <p className="ajout-partie-titre">Ou ajouter la partie {numero} toute prête</p>
       <Champ etiquette="Titre (facultatif)" id={`titre-partie-${serie.id}`} value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={80} placeholder={`Partie ${numero}`} />
       <label className="interrupteur">
         <input type="checkbox" checked={gratuit} onChange={(e) => setGratuit(e.target.checked)} disabled={occupe} />

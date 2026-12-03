@@ -43,8 +43,10 @@ export default function Accueil() {
     .slice(0, 10);
   const parGenre = genres.map((g) => [g, series.filter((s) => s.genre === g)]).filter(([, l]) => l.length >= 2);
   // À la une : la série la plus regardée, sinon la plus récente, pourvu
-  // qu'elle ait une pochette et au moins une partie.
-  const vedette = [...top, ...series].find((s) => s.pochette_url && s.parties.length) ?? null;
+  // qu'elle ait une image et au moins une partie. Une série avec sa bannière
+  // passe devant : elle remplit tout le cadre.
+  const candidates = [...top, ...series].filter((s) => s.parties.length);
+  const vedette = candidates.find((s) => s.banniere_url) ?? candidates.find((s) => s.pochette_url) ?? null;
 
   return (
     <Coquille actif="/" premium={premium} jeton={jeton}>
@@ -94,10 +96,16 @@ function Heros({ serie, tendance, premiumActif }) {
   const gratuites = premiumActif ? null : texteGratuites(parties);
   const meta = [reprise ? `Partie ${reprise.numero} sur ${n}` : `${n} partie${n > 1 ? "s" : ""}`, gratuites].filter(Boolean).join(" · ");
 
+  // La bannière (16:9) couvre tout le cadre sur grand écran ; sur téléphone,
+  // le cadre est vertical et la pochette (9:16) la remplace quand elle existe.
+  const plein = Boolean(serie.banniere_url);
+  const classes = ["heros", plein ? "heros-plein" : "", plein && serie.pochette_url ? "heros-avec-pochette" : ""].filter(Boolean).join(" ");
+
   return (
-    <section className="heros" aria-label="À la une">
+    <section className={classes} aria-label="À la une">
       <div className="heros-fond" aria-hidden="true">
-        <img src={serie.pochette_url} alt="" decoding="async" />
+        {plein ? <img className="heros-banniere" src={serie.banniere_url} alt="" decoding="async" fetchpriority="high" /> : null}
+        {serie.pochette_url ? <img className="heros-pochette" src={serie.pochette_url} alt="" decoding="async" /> : null}
       </div>
       <div className="heros-grille">
         <div className="heros-texte">
@@ -133,9 +141,11 @@ function Heros({ serie, tendance, premiumActif }) {
             </Lien>
           </div>
         </div>
-        <Lien className="heros-affiche" href={`/s/${serie.slug}`} tabIndex={-1} aria-hidden="true">
-          <img src={serie.pochette_url} alt="" decoding="async" />
-        </Lien>
+        {plein ? null : (
+          <Lien className="heros-affiche" href={`/s/${serie.slug}`} tabIndex={-1} aria-hidden="true">
+            <img src={serie.pochette_url} alt="" decoding="async" />
+          </Lien>
+        )}
       </div>
     </section>
   );

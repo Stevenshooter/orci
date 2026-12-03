@@ -1,4 +1,4 @@
-# Les cinq fonctions font leur propre contrôle d'accès : jeton secret de la page
+# Les six fonctions font leur propre contrôle d'accès : jeton secret de la page
 # « Mes accès », secret du webhook Telegram, secret du cron, session du
 # propriétaire vérifiée côté serveur. La passerelle ne doit donc pas exiger de
 # JWT : Telegram, Google et les acheteurs n'en ont pas.
@@ -17,4 +17,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.expirations]
+verify_jwt = false
+
+[functions.ia]
 verify_jwt = false
