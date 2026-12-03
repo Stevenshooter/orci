@@ -7,6 +7,7 @@ import Attente from "./pages/Attente.jsx";
 import Introuvable from "./pages/Introuvable.jsx";
 import Paiement from "./pages/Paiement.jsx";
 import Accueil from "./pages/series/Accueil.jsx";
+import Creer from "./pages/series/Creer.jsx";
 import Explorer from "./pages/series/Explorer.jsx";
 import Fiche from "./pages/series/Fiche.jsx";
 import PageLecteur from "./pages/series/Lecteur.jsx";
@@ -32,12 +33,13 @@ function App() {
   let p;
 
   // Les mini-séries, organisées comme une appli : accueil, explorer, premium,
-  // ma liste, mon accès ; la fiche d'une série, puis son lecteur plein écran.
+  // ma liste, mon accès, créer (le + des créateurs) ; la fiche d'une série, puis son lecteur plein écran.
   // Le lecteur garde la même clé d'une partie à l'autre : il enchaîne sans se
   // recharger.
   if (chemin === "/") return <Accueil />;
   if (chemin === "/explorer") return <Explorer />;
   if (chemin === "/premium") return <PagePremium />;
+  if (chemin === "/creer") return <Creer />;
   if (chemin === "/ma-liste") return <MaListe />;
   if (chemin === "/profil" || chemin === "/mon-acces") return <Profil />;
   if ((p = correspond("/s/:slug", chemin))) return <Fiche key={p.slug} slug={p.slug} />;

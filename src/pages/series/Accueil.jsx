@@ -1,8 +1,10 @@
-// L'accueil : où reprendre, le Top, le passe Premium, puis les rangées de
-// séries (nouveautés, puis un genre par rangée).
+// L'accueil : la série à la une, les genres, où reprendre, le Top, le passe
+// Premium, puis les rangées de séries (nouveautés, puis un genre par rangée).
 
+import { useState } from "react";
 import { fcfa } from "../../lib/format.js";
 import { Lien } from "../../lib/routeur.jsx";
+import { basculerListe, maListe, partieVue, positionLecture } from "../../lib/visiteur.js";
 import { Icone, useDonnees, useTitre } from "../../ui.jsx";
 import {
   APropos,
@@ -18,6 +20,7 @@ import {
   PucesGenres,
   Rangee,
   Reprendre,
+  texteGratuites,
   useVue,
 } from "./commun.jsx";
 
@@ -39,20 +42,26 @@ export default function Accueil() {
     .sort((a, b) => b.lectures - a.lectures)
     .slice(0, 10);
   const parGenre = genres.map((g) => [g, series.filter((s) => s.genre === g)]).filter(([, l]) => l.length >= 2);
+  // À la une : la série la plus regardée, sinon la plus récente, pourvu
+  // qu'elle ait une pochette et au moins une partie.
+  const vedette = [...top, ...series].find((s) => s.pochette_url && s.parties.length) ?? null;
 
   return (
     <Coquille actif="/" premium={premium} jeton={jeton}>
       <section className="intro">
         <h1 className="intro-titre">Mini-séries IA en français</h1>
         <p className="intro-texte">Des histoires choc créées avec l'IA, en parties courtes. Tu as vu le début sur TikTok ? La suite est ici.</p>
-        <Lien href="/explorer" className="intro-lien">
-          <span>Tu cherches une série précise ?</span>
-          <strong>
-            Explorer <Icone nom="fleche" taille={16} />
-          </strong>
-        </Lien>
+        {vedette ? null : (
+          <Lien href="/explorer" className="intro-lien">
+            <span>Tu cherches une série précise ?</span>
+            <strong>
+              Explorer <Icone nom="fleche" taille={16} />
+            </strong>
+          </Lien>
+        )}
       </section>
 
+      {vedette ? <Heros key={vedette.slug} serie={vedette} tendance={vedette.lectures > 0} premiumActif={Boolean(jeton)} /> : null}
       {genres.length >= 2 ? <PucesGenres genres={genres} /> : null}
       {reprendre.length ? <Reprendre items={reprendre} /> : null}
       {top.length >= 2 ? <Rangee titre={`Top ${top.length} sur Orci`} series={top} classee /> : null}
@@ -71,6 +80,64 @@ export default function Accueil() {
 
       <APropos formateur={c.formateur} />
     </Coquille>
+  );
+}
+
+/** « À la une » : une série, son affiche et le bouton pour la lancer ou la reprendre. */
+function Heros({ serie, tendance, premiumActif }) {
+  const [dansListe, setDansListe] = useState(() => maListe().includes(serie.slug));
+  const parties = serie.parties;
+  const n = parties.length;
+  const pos = positionLecture(serie.slug);
+  const reprise = parties.find((p) => p.numero === (pos?.numero ?? partieVue(serie.slug))) ?? null;
+  const cible = reprise ?? parties[0];
+  const gratuites = premiumActif ? null : texteGratuites(parties);
+  const meta = [reprise ? `Partie ${reprise.numero} sur ${n}` : `${n} partie${n > 1 ? "s" : ""}`, gratuites].filter(Boolean).join(" · ");
+
+  return (
+    <section className="heros" aria-label="À la une">
+      <div className="heros-fond" aria-hidden="true">
+        <img src={serie.pochette_url} alt="" decoding="async" />
+      </div>
+      <div className="heros-grille">
+        <div className="heros-texte">
+          <div className="heros-puces">
+            <span className="heros-surtitre">
+              <Icone nom={tendance ? "flamme" : "etoile"} taille={15} /> {tendance ? "Tendance" : "Nouveau"}
+            </span>
+            {serie.genre ? (
+              <Lien className="genre-pastille" href={`/explorer?genre=${encodeURIComponent(serie.genre)}`}>
+                {serie.genre}
+              </Lien>
+            ) : null}
+          </div>
+          <h2 className="heros-titre">{serie.titre}</h2>
+          {serie.synopsis ? <p className="heros-resume">{serie.synopsis}</p> : null}
+          <p className="heros-meta">{meta}</p>
+          <div className="heros-actions">
+            <Lien className="bouton bouton-blanc bouton-large" href={`/s/${serie.slug}/${cible.numero}`}>
+              <Icone nom="lecture" taille={18} />
+              <span>{reprise ? "Reprendre" : "Regarder"}</span>
+            </Lien>
+            <button
+              type="button"
+              className={`rond rond-grand rond-flou ${dansListe ? "actif" : ""}`}
+              aria-pressed={dansListe}
+              aria-label={dansListe ? `Retirer « ${serie.titre} » de ma liste` : `Ajouter « ${serie.titre} » à ma liste`}
+              onClick={() => setDansListe(basculerListe(serie.slug))}
+            >
+              <Icone nom="signet" taille={21} />
+            </button>
+            <Lien className="rond rond-grand rond-flou" href={`/s/${serie.slug}`} aria-label={`La fiche de « ${serie.titre} »`}>
+              <Icone nom="info" taille={21} />
+            </Lien>
+          </div>
+        </div>
+        <Lien className="heros-affiche" href={`/s/${serie.slug}`} tabIndex={-1} aria-hidden="true">
+          <img src={serie.pochette_url} alt="" decoding="async" />
+        </Lien>
+      </div>
+    </section>
   );
 }
 

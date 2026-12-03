@@ -264,7 +264,7 @@ function ProfilCompte() {
                   {passe.fin ? ` jusqu'au ${date(passe.fin)}` : ""}. Toutes les suites sont ouvertes.
                 </p>
                 <div className="rangee">
-                  <Lien className="bouton bouton-or" href="/">
+                  <Lien className="bouton bouton-blanc" href="/">
                     <Icone nom="lecture" taille={18} />
                     <span>Regarder les séries</span>
                   </Lien>

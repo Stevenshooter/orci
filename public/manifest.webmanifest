@@ -5,8 +5,8 @@
   "lang": "fr",
   "start_url": "/?source=ecran-accueil",
   "display": "browser",
-  "background_color": "#09080E",
-  "theme_color": "#09080E",
+  "background_color": "#0D0A14",
+  "theme_color": "#0D0A14",
   "icons": [
     { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

@@ -188,6 +188,8 @@ export function ErreurChargement({ erreur, recharger }) {
 // ---------------------------------------------------------------------------
 
 // Le dernier onglet : « Profil » quand les comptes sont branchés, sinon « Mon accès ».
+// Sur téléphone, le Premium quitte la barre du bas pour laisser le centre au
+// bouton + des créateurs : il reste dans la pastille or de l'en-tête.
 function menu() {
   return [
     ["/", "Accueil", "maison"],
@@ -208,6 +210,22 @@ function IconeMenu({ icone, compte }) {
     );
   }
   return <Icone nom={icone} taille={20} />;
+}
+
+/**
+ * Le bouton + des créateurs, comme celui de TikTok : une face blanche et son
+ * plus, deux calques décalés derrière (violet à gauche, lavande à droite).
+ * Décoratif : le lien qui le porte donne son nom.
+ */
+export function MarqueCreer({ taille = "normale" }) {
+  const dim = taille === "petite" ? 16 : taille === "grande" ? 24 : 20;
+  return (
+    <span className={`marque-creer ${taille === "normale" ? "" : `marque-creer-${taille}`}`} aria-hidden="true">
+      <span className="marque-creer-face">
+        <Icone nom="plus" taille={dim} />
+      </span>
+    </span>
+  );
 }
 
 function Logo() {
@@ -239,6 +257,10 @@ export function Coquille({ actif = null, premium, jeton, dock = true, entete = t
             </Lien>
           ))}
         </nav>
+        <Lien href="/creer" className={`menu-creer ${actif === "/creer" ? "actif" : ""}`} aria-current={actif === "/creer" ? "page" : undefined}>
+          <MarqueCreer taille="petite" />
+          <span>Créer</span>
+        </Lien>
         <EncartPremium premium={premium} jeton={jeton} />
       </aside>
 
@@ -262,24 +284,33 @@ export function Coquille({ actif = null, premium, jeton, dock = true, entete = t
         </main>
       </div>
 
-      {dock ? (
-        <nav className="app-dock" aria-label="Menu">
-          {MENU.map(([href, texte, icone]) => (
-            <Lien
-              key={href}
-              href={href}
-              className={`app-dock-lien ${href === "/premium" ? "app-dock-premium" : ""} ${actif === href ? "actif" : ""}`}
-              aria-current={actif === href ? "page" : undefined}
-            >
-              <span className="app-dock-icone">
-                <IconeMenu icone={icone} compte={compte} />
-              </span>
-              <span>{texte}</span>
-            </Lien>
-          ))}
-        </nav>
-      ) : null}
+      {dock ? <Dock actif={actif} compte={compte} liens={MENU.filter(([href]) => href !== "/premium")} /> : null}
     </div>
+  );
+}
+
+/** La barre du bas : deux onglets, le + des créateurs, deux onglets. */
+function Dock({ actif, compte, liens }) {
+  const milieu = Math.floor(liens.length / 2);
+  const lien = ([href, texte, icone]) => (
+    <Lien key={href} href={href} className={`app-dock-lien ${actif === href ? "actif" : ""}`} aria-current={actif === href ? "page" : undefined}>
+      <span className="app-dock-icone">
+        <IconeMenu icone={icone} compte={compte} />
+      </span>
+      <span className="cache-visuel">{texte}</span>
+    </Lien>
+  );
+  return (
+    <nav className="app-dock" aria-label="Menu">
+      {liens.slice(0, milieu).map(lien)}
+      <Lien href="/creer" className={`app-dock-lien app-dock-creer ${actif === "/creer" ? "actif" : ""}`} aria-current={actif === "/creer" ? "page" : undefined}>
+        <span className="app-dock-icone">
+          <MarqueCreer />
+        </span>
+        <span className="cache-visuel">Créer</span>
+      </Lien>
+      {liens.slice(milieu).map(lien)}
+    </nav>
   );
 }
 
@@ -349,6 +380,7 @@ export function Reprendre({ items }) {
         {items.map(({ serie, numero, t, d }) => (
           <li key={serie.slug}>
             <Lien className="reprendre" href={`/s/${serie.slug}/${numero}`}>
+              {serie.pochette_url ? <img className="reprendre-flou" src={serie.pochette_url} alt="" aria-hidden="true" loading="lazy" decoding="async" /> : null}
               <span className="reprendre-image">{serie.pochette_url ? <img src={serie.pochette_url} alt="" loading="lazy" decoding="async" /> : null}</span>
               <span className="reprendre-corps">
                 <span className="reprendre-titre">{serie.titre}</span>

@@ -165,7 +165,7 @@ export default function Fiche({ slug }) {
 
       {cible ? (
         <div className="fiche-action">
-          <Lien className="bouton bouton-or bouton-large" href={`/s/${slug}/${cible.numero}`}>
+          <Lien className="bouton bouton-blanc bouton-large" href={`/s/${slug}/${cible.numero}`}>
             <Icone nom="lecture" taille={18} />
             <span>{reprise && reprise !== premiere ? `Reprendre la partie ${reprise.numero}` : `Regarder la partie ${cible.numero}`}</span>
           </Lien>

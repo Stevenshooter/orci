@@ -341,7 +341,7 @@ function Lecteur({ serie, partie, demandee, premium, jeton, contact }) {
           <div className="lecteur-voile lecteur-voile-fort">
             <p className="lecteur-voile-titre">Tu as tout vu !</p>
             <p className="lecteur-voile-texte">La suite de « {serie.titre} » arrive très bientôt.</p>
-            <Lien className="bouton bouton-or" href="/explorer">
+            <Lien className="bouton bouton-blanc" href="/explorer">
               Voir d'autres séries
             </Lien>
           </div>
