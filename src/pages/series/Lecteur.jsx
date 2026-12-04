@@ -297,8 +297,8 @@ function Lecteur({ serie, partie, demandee, premium, jeton, contact }) {
               ) : null}
               {etat.statut === "compte" ? (
                 <PorteCompte
-                  titre="Connecte-toi pour regarder"
-                  texte="C'est gratuit. Tu reprendras où tu t'es arrêté, sur n'importe quel téléphone."
+                  titre="Inscris-toi pour regarder"
+                  texte="C'est gratuit et ça prend 10 secondes. Tu reprendras où tu t'es arrêté, sur n'importe quel téléphone."
                 />
               ) : null}
               {etat.statut === "verrou" ? <Verrou raison={etat.raison} numero={demandee} premium={premium} ici={ici} contact={contact} /> : null}
@@ -485,19 +485,17 @@ function FeuilleParties({ serie, actuelle, jeton, onChoix, onFermer }) {
         </div>
         <ol className="grille-parties">
           {serie.parties.map((p) => {
-            const ouverte = p.gratuit || Boolean(jeton);
             const ici = p.numero === actuelle;
             return (
               <li key={p.numero}>
                 <button
                   type="button"
-                  className={`tuile-partie ${ouverte ? "" : "fermee"} ${ici ? "en-cours" : ""}`}
+                  className={`tuile-partie ${ici ? "en-cours" : ""}`}
                   aria-current={ici ? "true" : undefined}
-                  aria-label={`Partie ${p.numero}${ouverte ? "" : ", réservée au Premium"}`}
+                  aria-label={`Partie ${p.numero}`}
                   onClick={() => onChoix(p)}
                 >
                   {p.numero}
-                  {ouverte ? null : <Icone nom="cadenas" taille={12} className="tuile-cadenas" />}
                 </button>
               </li>
             );

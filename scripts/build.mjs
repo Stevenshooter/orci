@@ -97,9 +97,8 @@ const prix = premium
       return formules.length > 1 ? `dès ${montant}` : `${montant}${premium.facturation === "mensuel" ? " / mois" : ""}`;
     })()
   : null;
-const description = prix
-  ? `La suite de toutes les séries IA, dès leur sortie. Premium : ${prix}, payé en Mobile Money.`
-  : "La suite de toutes les séries IA, dès leur sortie.";
+// L'aperçu des liens ne parle pas du Premium : il se propose dans le lecteur.
+const description = "Des mini-séries IA en français, en parties courtes. La suite de tes séries TikTok, dès leur sortie.";
 const meta = [
   `<title>${echapper(titre)}</title>`,
   `<meta name="description" content="${echapper(description)}" />`,

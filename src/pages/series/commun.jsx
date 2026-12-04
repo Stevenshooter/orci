@@ -220,13 +220,12 @@ export function ErreurChargement({ erreur, recharger }) {
 // ---------------------------------------------------------------------------
 
 // Le dernier onglet : « Profil » quand les comptes sont branchés, sinon « Mon accès ».
-// Sur téléphone, le Premium quitte la barre du bas pour laisser le centre au
-// bouton + des créateurs : il reste dans la pastille or de l'en-tête.
+// Le Premium n'est pas dans le menu : on le propose seulement quand une partie
+// Premium est demandée. Un abonné garde son accès dans l'en-tête et le menu.
 function menu() {
   return [
     ["/", "Accueil", "maison"],
     ["/explorer", "Explorer", "loupe"],
-    ["/premium", "Premium", "ticket"],
     ["/ma-liste", "Ma liste", "signet"],
     comptesActifs() ? ["/profil", "Profil", "personne"] : ["/mon-acces", "Mon accès", "personne"],
   ];
@@ -270,7 +269,7 @@ function Logo() {
 }
 
 /**
- * Sur téléphone : un en-tête (logo, Premium) et une barre d'onglets en bas.
+ * Sur téléphone : un en-tête (logo, et l'accès Premium d'un abonné) et une barre d'onglets en bas.
  * Sur ordinateur : un menu à gauche. `dock` et `entete` se coupent pour les
  * pages qui ont leur propre barre (la fiche d'une série).
  */
@@ -293,7 +292,7 @@ export function Coquille({ actif = null, premium, jeton, dock = true, entete = t
           <MarqueCreer taille="petite" />
           <span>Créer</span>
         </Lien>
-        <EncartPremium premium={premium} jeton={jeton} />
+        <EncartPremium jeton={jeton} />
       </aside>
 
       <div className="app-corps">
@@ -304,11 +303,7 @@ export function Coquille({ actif = null, premium, jeton, dock = true, entete = t
               <Lien href={`/acces/${jeton}`} className="pastille-premium pastille-premium-actif">
                 <Icone nom="etoile" taille={16} /> Premium
               </Lien>
-            ) : (
-              <Lien href="/premium" className="pastille-premium">
-                <Icone nom="ticket" taille={18} /> Premium
-              </Lien>
-            )}
+            ) : null}
           </header>
         ) : null}
         <main className="app-contenu" id="contenu">
@@ -316,7 +311,7 @@ export function Coquille({ actif = null, premium, jeton, dock = true, entete = t
         </main>
       </div>
 
-      {dock ? <Dock actif={actif} compte={compte} liens={MENU.filter(([href]) => href !== "/premium")} /> : null}
+      {dock ? <Dock actif={actif} compte={compte} liens={MENU} /> : null}
     </div>
   );
 }
@@ -346,7 +341,7 @@ function Dock({ actif, compte, liens }) {
   );
 }
 
-function EncartPremium({ premium, jeton }) {
+function EncartPremium({ jeton }) {
   if (jeton) {
     return (
       <Lien href={`/acces/${jeton}`} className="encart-premium encart-premium-actif">
@@ -358,16 +353,7 @@ function EncartPremium({ premium, jeton }) {
       </Lien>
     );
   }
-  if (!premium) return null;
-  return (
-    <Lien href="/premium" className="encart-premium">
-      <Icone nom="ticket" taille={18} />
-      <span>
-        <strong>Passe Premium</strong>
-        <span>Toutes les suites · dès {fcfa(prixDepuis(premium))}</span>
-      </span>
-    </Lien>
-  );
+  return null;
 }
 
 // ---------------------------------------------------------------------------

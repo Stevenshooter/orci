@@ -1,5 +1,5 @@
-// La fiche d'une série : l'affiche, le résumé, la grille des parties (un
-// cadenas sur celles du Premium), des séries proches, et un bouton fixe en bas
+// La fiche d'une série : l'affiche, le résumé, la grille des parties, des
+// séries proches, et un bouton fixe en bas
 // pour lancer ou reprendre la lecture.
 
 import { useState } from "react";
@@ -15,7 +15,6 @@ import {
   jetonPremium,
   PageChargement,
   Rangee,
-  texteGratuites,
   useVue,
 } from "./commun.jsx";
 
@@ -36,7 +35,6 @@ export default function Fiche({ slug }) {
   const parties = serie.parties;
   const n = parties.length;
   const moyenne = dureeMoyenne(parties);
-  const gratuites = jeton ? null : texteGratuites(parties);
   const pos = positionLecture(slug);
   const reprise = parties.find((p) => p.numero === (pos?.numero ?? partieVue(slug))) ?? null;
   const premiere = parties[0] ?? null;
@@ -133,22 +131,19 @@ export default function Fiche({ slug }) {
         <section className="fiche-parties" aria-label="Parties">
           <div className="fiche-parties-tete">
             <h2 className="titre-bloc">Parties</h2>
-            {gratuites ? <span className="fiche-gratuites">{gratuites}</span> : null}
           </div>
           {n ? (
             <ol className="grille-parties">
               {parties.map((p) => {
-                const ouverte = p.gratuit || Boolean(jeton);
                 const enCours = reprise?.numero === p.numero;
                 return (
                   <li key={p.numero}>
                     <Lien
                       href={`/s/${slug}/${p.numero}`}
-                      className={`tuile-partie ${ouverte ? "" : "fermee"} ${enCours ? "en-cours" : ""}`}
-                      aria-label={`Partie ${p.numero}${p.titre ? `, ${p.titre}` : ""}${ouverte ? "" : ", réservée au Premium"}${enCours ? ", en cours" : ""}`}
+                      className={`tuile-partie ${enCours ? "en-cours" : ""}`}
+                      aria-label={`Partie ${p.numero}${p.titre ? `, ${p.titre}` : ""}${enCours ? ", en cours" : ""}`}
                     >
                       {p.numero}
-                      {ouverte ? null : <Icone nom="cadenas" taille={12} className="tuile-cadenas" />}
                     </Lien>
                   </li>
                 );
@@ -157,7 +152,6 @@ export default function Fiche({ slug }) {
           ) : (
             <p className="vide">Les parties arrivent très bientôt.</p>
           )}
-          {!jeton && parties.some((p) => !p.gratuit) ? <p className="fiche-note">Les parties avec un cadenas s'ouvrent avec le passe Premium.</p> : null}
         </section>
 
         {proches.length ? <Rangee titre="Tu aimeras aussi" series={proches} /> : null}

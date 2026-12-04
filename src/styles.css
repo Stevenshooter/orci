@@ -6202,13 +6202,13 @@ details.avance[open] > summary {
   .heros-grille {
     grid-template-columns: minmax(0, 1fr);
     align-items: end;
-    min-height: 560px;
+    min-height: 440px;
     padding: 14px;
     background: linear-gradient(180deg, transparent 30%, var(--voile) 58%, var(--degrade-bas) 88%);
   }
 
   .heros-fond img {
-    object-position: center 22%;
+    object-position: center top;
     opacity: 1;
     filter: none;
     transform: none;
@@ -6267,8 +6267,8 @@ details.avance[open] > summary {
 
 .heros-plein .heros-grille {
   grid-template-columns: minmax(0, 1fr);
-  min-height: clamp(420px, 46cqw, 620px);
-  padding: 40px 48px;
+  min-height: clamp(320px, 34cqw, 460px);
+  padding: 32px 40px;
   background:
     linear-gradient(90deg, var(--degrade-bas) 0%, rgb(13 10 20 / 0.7) 32%, rgb(13 10 20 / 0.15) 62%, transparent 80%),
     linear-gradient(0deg, rgb(13 10 20 / 0.55) 0%, transparent 35%);
@@ -6286,7 +6286,7 @@ details.avance[open] > summary {
 
 @container (max-width: 640px) {
   .heros-plein .heros-grille {
-    min-height: 560px;
+    min-height: 440px;
     padding: 14px;
     background: linear-gradient(180deg, transparent 30%, var(--voile) 58%, var(--degrade-bas) 88%);
   }
@@ -6310,12 +6310,13 @@ details.avance[open] > summary {
    passent sous l'image. */
 
 .heros-titree .heros-banniere {
-  object-position: center;
+  /* Le titre est en haut de l'image : le bas peut être rogné. */
+  object-position: center top;
 }
 
 .heros-titree .heros-grille {
   min-height: 0;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 12 / 5;
   align-items: end;
   padding: 28px 36px;
   background: linear-gradient(0deg, var(--degrade-bas) 0%, rgb(13 10 20 / 0.55) 24%, transparent 48%);
@@ -6360,7 +6361,7 @@ details.avance[open] > summary {
   }
 
   .heros-titree .heros-resume {
-    display: -webkit-box;
+    display: none;
   }
 }
 

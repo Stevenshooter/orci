@@ -1,8 +1,7 @@
-// L'accueil : la série à la une, les genres, où reprendre, le Top, le passe
-// Premium, puis les rangées de séries (nouveautés, puis un genre par rangée).
+// L'accueil : la série à la une, les genres, où reprendre, le Top, puis les
+// rangées de séries (nouveautés, puis un genre par rangée).
 
 import { useState } from "react";
-import { duree, fcfa } from "../../lib/format.js";
 import { Lien } from "../../lib/routeur.jsx";
 import { basculerListe, maListe, partieVue, positionLecture } from "../../lib/visiteur.js";
 import { Icone, useDonnees, useTitre } from "../../ui.jsx";
@@ -10,18 +9,14 @@ import {
   APropos,
   aReprendre,
   chargerCatalogue,
-  ChoixPremium,
   Coquille,
   ErreurChargement,
   genresDe,
-  formulesPremium,
   jetonPremium,
   PageChargement,
-  prixDepuis,
   PucesGenres,
   Rangee,
   Reprendre,
-  texteGratuites,
   useVue,
 } from "./commun.jsx";
 
@@ -54,24 +49,26 @@ export default function Accueil() {
 
   return (
     <Coquille actif="/" premium={premium} jeton={jeton}>
-      <section className="intro">
-        <h1 className="intro-titre">Mini-séries IA en français</h1>
-        <p className="intro-texte">Des histoires choc créées avec l'IA, en parties courtes. Tu as vu le début sur TikTok ? La suite est ici.</p>
-        {vedette ? null : (
+      {/* La page commence par la bannière ; sans série à la une, par la présentation. */}
+      {vedette ? (
+        <h1 className="cache-visuel">Orci · Mini-séries IA en français</h1>
+      ) : (
+        <section className="intro">
+          <h1 className="intro-titre">Mini-séries IA en français</h1>
+          <p className="intro-texte">Des histoires choc créées avec l'IA, en parties courtes. Tu as vu le début sur TikTok ? La suite est ici.</p>
           <Lien href="/explorer" className="intro-lien">
             <span>Tu cherches une série précise ?</span>
             <strong>
               Explorer <Icone nom="fleche" taille={16} />
             </strong>
           </Lien>
-        )}
-      </section>
+        </section>
+      )}
 
-      {vedette ? <Heros key={vedette.slug} serie={vedette} tendance={vedette.lectures > 0} premiumActif={Boolean(jeton)} /> : null}
+      {vedette ? <Heros key={vedette.slug} serie={vedette} tendance={vedette.lectures > 0} /> : null}
       {genres.length >= 2 ? <PucesGenres genres={genres} /> : null}
       {reprendre.length ? <Reprendre items={reprendre} /> : null}
       {top.length >= 2 ? <Rangee titre={`Top ${top.length} sur Orci`} series={top} classee /> : null}
-      {premium && !jeton && series.length ? <PanneauPasse premium={premium} /> : null}
 
       {series.length ? (
         <Rangee titre="Nouveautés" series={series.slice(0, 12)} />
@@ -90,15 +87,14 @@ export default function Accueil() {
 }
 
 /** « À la une » : une série, son affiche et le bouton pour la lancer ou la reprendre. */
-function Heros({ serie, tendance, premiumActif }) {
+function Heros({ serie, tendance }) {
   const [dansListe, setDansListe] = useState(() => maListe().includes(serie.slug));
   const parties = serie.parties;
   const n = parties.length;
   const pos = positionLecture(serie.slug);
   const reprise = parties.find((p) => p.numero === (pos?.numero ?? partieVue(serie.slug))) ?? null;
   const cible = reprise ?? parties[0] ?? null;
-  const gratuites = premiumActif || !n ? null : texteGratuites(parties);
-  const meta = !n ? "Bientôt sur Orci" : [reprise ? `Partie ${reprise.numero} sur ${n}` : `${n} partie${n > 1 ? "s" : ""}`, gratuites].filter(Boolean).join(" · ");
+  const meta = !n ? "Bientôt sur Orci" : reprise ? `Partie ${reprise.numero} sur ${n}` : `${n} partie${n > 1 ? "s" : ""}`;
 
   // La bannière (16:9) couvre tout le cadre sur grand écran ; sur téléphone,
   // le cadre est vertical et la pochette (9:16) la remplace quand elle existe.
@@ -166,19 +162,3 @@ function Heros({ serie, tendance, premiumActif }) {
   );
 }
 
-function PanneauPasse({ premium }) {
-  const formules = formulesPremium(premium);
-  return (
-    <section className="panneau-passe" aria-label="Passe Premium">
-      <p className="panneau-passe-label">
-        <Icone nom="ticket" taille={18} /> Passe Premium
-      </p>
-      <h2>Toutes les suites, sans attendre.</h2>
-      <p className="panneau-passe-prix">
-        {formules.length > 1 ? `Dès ${fcfa(prixDepuis(premium))}` : `${fcfa(formules[0].prix)} pour ${duree(formules[0].duree_jours)}`}
-      </p>
-      <p className="panneau-passe-note">Sans renouvellement automatique. Paie avec Mobile Money.</p>
-      <ChoixPremium premium={premium} depuis="/" />
-    </section>
-  );
-}
