@@ -2,21 +2,22 @@
 // Premium, puis les rangées de séries (nouveautés, puis un genre par rangée).
 
 import { useState } from "react";
-import { fcfa } from "../../lib/format.js";
+import { duree, fcfa } from "../../lib/format.js";
 import { Lien } from "../../lib/routeur.jsx";
 import { basculerListe, maListe, partieVue, positionLecture } from "../../lib/visiteur.js";
 import { Icone, useDonnees, useTitre } from "../../ui.jsx";
 import {
   APropos,
   aReprendre,
-  BoutonPremium,
   chargerCatalogue,
+  ChoixPremium,
   Coquille,
   ErreurChargement,
   genresDe,
+  formulesPremium,
   jetonPremium,
-  joursPremium,
   PageChargement,
+  prixDepuis,
   PucesGenres,
   Rangee,
   Reprendre,
@@ -152,20 +153,18 @@ function Heros({ serie, tendance, premiumActif }) {
 }
 
 function PanneauPasse({ premium }) {
-  const jours = joursPremium(premium);
+  const formules = formulesPremium(premium);
   return (
     <section className="panneau-passe" aria-label="Passe Premium">
       <p className="panneau-passe-label">
-        <Icone nom="ticket" taille={18} /> Passe {jours} jours
+        <Icone nom="ticket" taille={18} /> Passe Premium
       </p>
       <h2>Toutes les suites, sans attendre.</h2>
       <p className="panneau-passe-prix">
-        {fcfa(premium.prix)} pour {jours} jours
+        {formules.length > 1 ? `Dès ${fcfa(prixDepuis(premium))}` : `${fcfa(formules[0].prix)} pour ${duree(formules[0].duree_jours)}`}
       </p>
       <p className="panneau-passe-note">Sans renouvellement automatique. Paie avec Mobile Money.</p>
-      <BoutonPremium premium={premium} depuis="/" className="bouton-large">
-        Activer le passe
-      </BoutonPremium>
+      <ChoixPremium premium={premium} depuis="/" />
     </section>
   );
 }

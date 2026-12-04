@@ -6,7 +6,7 @@
 // une par une, en lien signé qui expire au bout de quatre heures.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fcfa, lienWhatsApp } from "../../lib/format.js";
+import { duree, fcfa, lienWhatsApp } from "../../lib/format.js";
 import { Lien } from "../../lib/routeur.jsx";
 import { fonction, rpc } from "../../lib/supa.js";
 import { comptesActifs, initiales, useCompte } from "../../lib/compte.js";
@@ -55,8 +55,29 @@ export function useVue(offreId) {
   }, [offreId]);
 }
 
+/**
+ * Les formules du Premium (2 semaines, 1 mois…), de la plus courte à la plus
+ * longue. Chacune est une offre à part ; toutes ouvrent les mêmes séries.
+ */
+export function formulesPremium(premium) {
+  if (!premium) return [];
+  const liste = premium.formules?.length ? premium.formules : [premium];
+  return [...liste].sort((a, b) => (a.duree_jours ?? 0) - (b.duree_jours ?? 0) || a.prix - b.prix);
+}
+
+/** Le lien d'accès Premium de ce téléphone, quelle que soit la formule achetée. */
 export function jetonPremium(premium) {
-  return premium ? accesConnu(premium.slug) : null;
+  for (const f of formulesPremium(premium)) {
+    const j = accesConnu(f.slug);
+    if (j) return j;
+  }
+  return null;
+}
+
+/** Le prix de la formule la moins chère : « dès 1 900 FCFA ». */
+export function prixDepuis(premium) {
+  const l = formulesPremium(premium);
+  return l.length ? Math.min(...l.map((f) => f.prix)) : null;
 }
 
 /** Le lien d'accès Premium, relu quand il arrive (paiement, connexion au compte). */
@@ -70,14 +91,11 @@ export function useJetonPremium(premium) {
   return jetonPremium(premium);
 }
 
-/** « 1 000 FCFA / mois », d'un seul tenant : un bouton ne le coupe jamais en deux. */
-export function prixPremium(premium) {
-  return `${fcfa(premium.prix)}${premium.facturation === "mensuel" ? " / mois" : ""}`.replace(/ /g, " ");
+/** « 1 900 FCFA / 2 semaines », d'un seul tenant : un bouton ne le coupe jamais en deux. */
+export function prixPremium(formule) {
+  return `${fcfa(formule.prix)} / ${duree(formule.duree_jours, { apres: true })}`.replace(/ /g, "\u00a0");
 }
 
-export function joursPremium(premium) {
-  return premium?.duree_jours ?? 30;
-}
 
 /** 94 → « 1:34 ». */
 export function temps(s) {
@@ -162,6 +180,20 @@ export function BoutonPremium({ premium, depuis, className = "", children }) {
     <Lien className={`bouton bouton-or ${className}`} href={`/o/${premium.slug}/paiement`} onClick={() => retenirRetour(premium.slug, depuis)}>
       {children}
     </Lien>
+  );
+}
+
+/** Un bouton par formule : « 2 semaines · 1 900 FCFA », « 1 mois · 4 900 FCFA ». */
+export function ChoixPremium({ premium, depuis, verbe = null }) {
+  return (
+    <div className="choix-premium">
+      {formulesPremium(premium).map((f) => (
+        <BoutonPremium key={f.slug} premium={f} depuis={depuis} className="bouton-large">
+          {verbe ? `${verbe} · ` : ""}
+          {duree(f.duree_jours)} · {fcfa(f.prix)}
+        </BoutonPremium>
+      ))}
+    </div>
   );
 }
 
@@ -331,8 +363,8 @@ function EncartPremium({ premium, jeton }) {
     <Lien href="/premium" className="encart-premium">
       <Icone nom="ticket" taille={18} />
       <span>
-        <strong>Passe {joursPremium(premium)} jours</strong>
-        <span>Toutes les suites · {fcfa(premium.prix)}</span>
+        <strong>Passe Premium</strong>
+        <span>Toutes les suites · dès {fcfa(prixDepuis(premium))}</span>
       </span>
     </Lien>
   );

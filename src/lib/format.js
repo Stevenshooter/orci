@@ -10,6 +10,20 @@ export function fcfa(n) {
   return `${nombre(n)}${ESPACE}FCFA`;
 }
 
+/**
+ * La durée d'une formule, dite comme on la dit : « 2 semaines », « 1 mois ».
+ * `apres` : la forme qui suit « / » dans un prix (« 4 900 FCFA / mois »).
+ */
+export function duree(jours, { apres = false } = {}) {
+  const j = Number(jours);
+  if (!Number.isFinite(j) || j <= 0) return apres ? "mois" : "1 mois";
+  if (j % 7 === 0 && j <= 28) return j === 7 ? (apres ? "semaine" : "1 semaine") : `${j / 7}${ESPACE}semaines`;
+  if (j === 30 || j === 31) return apres ? "mois" : "1 mois";
+  if (j % 30 === 0 && j < 360) return `${j / 30}${ESPACE}mois`;
+  if (j === 365) return apres ? "an" : "1 an";
+  return `${j}${ESPACE}jours`;
+}
+
 export function pourcent(part, total) {
   if (!total) return "0" + ESPACE + "%";
   const v = (100 * part) / total;

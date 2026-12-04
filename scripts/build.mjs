@@ -89,7 +89,13 @@ const site = "https://www.orci.me";
 const imageApercu = `${site}/og-orci.jpg`;
 const titre = "Orci · Mini-séries IA";
 const prix = premium
-  ? `${String(premium.prix).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} FCFA${premium.facturation === "mensuel" ? " / mois" : ""}`
+  ? (() => {
+      // Plusieurs formules : « dès 1 900 FCFA », sinon le prix et sa période.
+      const formules = premium.formules?.length ? premium.formules : [premium];
+      const min = Math.min(...formules.map((f) => f.prix));
+      const montant = `${String(min).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} FCFA`;
+      return formules.length > 1 ? `dès ${montant}` : `${montant}${premium.facturation === "mensuel" ? " / mois" : ""}`;
+    })()
   : null;
 const description = prix
   ? `La suite de toutes les séries IA, dès leur sortie. Premium : ${prix}, payé en Mobile Money.`

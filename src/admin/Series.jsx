@@ -4,7 +4,7 @@
 // passante, mais il se partage.
 
 import { useState } from "react";
-import { fcfa } from "../lib/format.js";
+import { duree as nomDuree, fcfa } from "../lib/format.js";
 import { imageAffiche, typeImage } from "../lib/image.js";
 import { cheminStockage, inserer, lire, modifier, rpc, supprimer, supprimerFichier, televerser, televerserImage } from "../lib/supa.js";
 import { videoIntegree } from "../lib/video.js";
@@ -70,10 +70,10 @@ export default function Series() {
   const d = useDonnees(async () => {
     const [series, premium, comptes] = await Promise.all([
       lire("series?select=*,episodes(id,numero,titre,video,duree,gratuit)&order=created_at.desc&episodes.order=numero.asc"),
-      lire("offres?select=id,slug,prix,facturation,duree_jours,publiee&series=eq.true&order=created_at.asc&limit=1"),
+      lire("offres?select=id,slug,titre,prix,facturation,duree_jours,publiee&series=eq.true&order=duree_jours.asc,prix.asc"),
       rpc("stats_spectateurs").catch(() => null),
     ]);
-    return { series, premium: premium[0] ?? null, comptes };
+    return { series, formules: premium, comptes };
   }, []);
   const [ouverte, setOuverte] = useState(null); // l'id de la série ouverte, ou "nouvelle"
 
@@ -86,7 +86,7 @@ export default function Series() {
     );
   }
 
-  const { series, premium, comptes } = d.donnees;
+  const { series, formules, comptes } = d.donnees;
   const recharger = () => d.recharger({ silencieux: true });
   const pris = new Set(series.map((s) => s.slug));
 
@@ -109,7 +109,7 @@ export default function Series() {
         </a>
       </div>
 
-      <PrixPremium key={premium?.prix ?? "aucun"} premium={premium} onFait={recharger} />
+      <PrixPremium formules={formules} onFait={recharger} />
 
       {ouverte === "nouvelle" ? (
         <section className="carte">
@@ -168,26 +168,44 @@ export default function Series() {
   );
 }
 
-function PrixPremium({ premium, onFait }) {
-  const [prix, setPrix] = useState(premium ? String(premium.prix) : "");
-  const [etat, setEtat] = useState({ envoi: false, message: null });
-  if (!premium) {
+function PrixPremium({ formules, onFait }) {
+  if (!formules.length) {
     return (
       <Message type="attention" titre="L'abonnement Premium n'existe pas encore.">
         Il est créé à la mise en ligne des séries. Sans lui, les parties Premium restent fermées.
       </Message>
     );
   }
+  return (
+    <section className="carte pile">
+      <h2 className="titre-carte">Abonnements Premium</h2>
+      <p className="texte-doux petit">
+        Chaque formule ouvre la suite de toutes les séries pour sa durée. Un paiement Mobile Money, sans renouvellement automatique ; un passe encore actif
+        s'allonge.
+      </p>
+      <div className="pile">
+        {formules.map((f) => (
+          <PrixFormule key={`${f.id}-${f.prix}`} formule={f} onFait={onFait} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PrixFormule({ formule, onFait }) {
+  const [prix, setPrix] = useState(String(formule.prix));
+  const [etat, setEtat] = useState({ envoi: false, message: null });
   const valeur = Number.parseInt(prix.replace(/\D/g, ""), 10);
   const valide = Number.isInteger(valeur) && valeur >= 100 && valeur <= 10_000_000;
+  const nom = nomDuree(formule.duree_jours);
 
   async function enregistrer(e) {
     e.preventDefault();
     if (!valide) return;
     setEtat({ envoi: true, message: null });
     try {
-      await modifier("offres", `id=eq.${premium.id}`, { prix: valeur });
-      setEtat({ envoi: false, message: { type: "succes", texte: `C'est enregistré : le Premium coûte ${fcfa(valeur)} par mois.` } });
+      await modifier("offres", `id=eq.${formule.id}`, { prix: valeur });
+      setEtat({ envoi: false, message: { type: "succes", texte: `C'est enregistré : ${nom} pour ${fcfa(valeur)}.` } });
       onFait();
     } catch (err) {
       setEtat({ envoi: false, message: { type: "erreur", texte: err.message } });
@@ -195,22 +213,18 @@ function PrixPremium({ premium, onFait }) {
   }
 
   return (
-    <form className="carte pile" onSubmit={enregistrer} noValidate>
-      <h2 className="titre-carte">Abonnement Premium</h2>
-      <p className="texte-doux petit">
-        Un paiement Mobile Money ouvre la suite de toutes les séries pendant {premium.duree_jours ?? 30} jours.
-        {premium.publiee ? "" : " Il est hors ligne : personne ne peut l'acheter."}
-      </p>
+    <form className="pile" onSubmit={enregistrer} noValidate>
       <div className="rangee rangee-bas">
         <Champ
-          etiquette="Prix par mois (FCFA)"
-          id="prix-premium"
+          etiquette={`${nom[0].toLocaleUpperCase("fr")}${nom.slice(1)} (${formule.duree_jours} jours) · FCFA`}
+          id={`prix-${formule.slug}`}
           inputMode="numeric"
           value={prix}
           onChange={(e) => setPrix(e.target.value)}
           erreur={prix && !valide ? "Entre 100 et 10 000 000 FCFA." : undefined}
+          aide={formule.publiee ? undefined : "Hors ligne : personne ne peut l'acheter."}
         />
-        <Bouton type="submit" charge={etat.envoi} disabled={!valide || valeur === premium.prix}>Enregistrer</Bouton>
+        <Bouton type="submit" charge={etat.envoi} disabled={!valide || valeur === formule.prix}>Enregistrer</Bouton>
       </div>
       {etat.message ? (
         <p className={`petit ${etat.message.type === "succes" ? "texte-succes" : "texte-alerte"}`} role="status">{etat.message.texte}</p>

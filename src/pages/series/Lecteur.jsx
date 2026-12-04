@@ -14,7 +14,7 @@ import { lireBienvenue, positionLecture, retenirPartie, retenirPosition } from "
 import { Bouton, Copier, Icone, LienBouton, Message, useDonnees, useTitre } from "../../ui.jsx";
 import Introuvable from "../Introuvable.jsx";
 import { PorteCompte } from "./Compte.jsx";
-import { BoutonPremium, chargerCatalogue, ErreurChargement, lireSource, PageChargement, prixPremium, temps, useJetonPremium, useVue } from "./commun.jsx";
+import { chargerCatalogue, ChoixPremium, ErreurChargement, lireSource, PageChargement, temps, useJetonPremium, useVue } from "./commun.jsx";
 
 export default function PageLecteur({ slug, numero }) {
   const { donnees: c, erreur, charge, recharger } = useDonnees(chargerCatalogue, []);
@@ -444,9 +444,7 @@ function Verrou({ raison, numero, premium, ici, contact }) {
       <p className="lecteur-voile-titre">{expire ? "Ton passe Premium est terminé" : `La partie ${numero} est réservée au Premium`}</p>
       <p className="lecteur-voile-texte">{expire ? "Renouvelle-le pour voir la suite." : "Débloque la suite de toutes les séries, dès leur sortie."}</p>
       {premium ? (
-        <BoutonPremium premium={premium} depuis={ici} className="bouton-large">
-          {expire ? "Renouveler" : "Débloquer la suite"} · {prixPremium(premium)}
-        </BoutonPremium>
+        <ChoixPremium premium={premium} depuis={ici} verbe={expire ? "Renouveler" : null} />
       ) : (
         <p className="lecteur-voile-texte">Le Premium ouvre très bientôt.</p>
       )}

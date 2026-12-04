@@ -2,10 +2,20 @@
 // gratuit, et les réponses aux questions qu'on se pose avant de payer.
 
 import { useState } from "react";
-import { fcfa } from "../../lib/format.js";
+import { duree, fcfa } from "../../lib/format.js";
 import { Lien } from "../../lib/routeur.jsx";
 import { Icone, Message, useDonnees, useTitre } from "../../ui.jsx";
-import { BoutonPremium, chargerCatalogue, Coquille, ErreurChargement, jetonPremium, joursPremium, PageChargement, useVue } from "./commun.jsx";
+import {
+  BoutonPremium,
+  chargerCatalogue,
+  Coquille,
+  ErreurChargement,
+  formulesPremium,
+  jetonPremium,
+  PageChargement,
+  prixPremium,
+  useVue,
+} from "./commun.jsx";
 
 export default function PagePremium() {
   const { donnees: c, erreur, charge, recharger } = useDonnees(chargerCatalogue, []);
@@ -37,7 +47,7 @@ export default function PagePremium() {
           <br />
           <em>Regarde toute la suite.</em>
         </h1>
-        <p className="premium-texte">Toutes les parties de toutes les séries, dès leur sortie. Un seul passe, payé en Mobile Money.</p>
+        <p className="premium-texte">Toutes les parties de toutes les séries, dès leur sortie. Choisis ta durée, paie en Mobile Money.</p>
       </section>
 
       {!premium ? (
@@ -79,25 +89,40 @@ export default function PagePremium() {
 }
 
 function CartePasse({ premium }) {
-  const jours = joursPremium(premium);
-  const prix = fcfa(premium.prix);
+  const formules = formulesPremium(premium);
+  // La plus longue est cochée d'avance ; un toucher suffit pour changer.
+  const [choisie, setChoisie] = useState(formules[formules.length - 1].slug);
+  const f = formules.find((x) => x.slug === choisie) ?? formules[0];
   return (
     <section className="carte-passe" aria-label="Le passe Premium">
       <div className="carte-passe-tete">
         <h2>Un passe, toutes les suites</h2>
         <span>Passe Premium</span>
       </div>
-      <p className="carte-passe-etiquette">Ta formule</p>
-      <div className="formule formule-choisie">
-        <span className="formule-radio" aria-hidden="true" />
-        <span className="formule-nom">
-          <strong>{premium.facturation === "mensuel" ? "Mensuel" : "Passe"}</strong>
-          <span>{jours} jours</span>
-        </span>
-        <strong className="formule-prix">{prix}</strong>
+      <p className="carte-passe-etiquette" id="formules-titre">
+        {formules.length > 1 ? "Choisis ta formule" : "Ta formule"}
+      </p>
+      <div className="formules" role="radiogroup" aria-labelledby="formules-titre">
+        {formules.map((x) => (
+          <button
+            key={x.slug}
+            type="button"
+            role="radio"
+            aria-checked={x.slug === f.slug}
+            className={`formule ${x.slug === f.slug ? "formule-choisie" : ""}`}
+            onClick={() => setChoisie(x.slug)}
+          >
+            <span className="formule-radio" aria-hidden="true" />
+            <span className="formule-nom">
+              <strong>{duree(x.duree_jours)}</strong>
+              <span>Toutes les séries pendant {x.duree_jours} jours</span>
+            </span>
+            <strong className="formule-prix">{fcfa(x.prix)}</strong>
+          </button>
+        ))}
       </div>
       <p className="carte-passe-resume">
-        {premium.facturation === "mensuel" ? "Mensuel" : "Passe"} · {prix} pour {jours} jours
+        {duree(f.duree_jours)} · {fcfa(f.prix)}
       </p>
       <p className="texte-doux petit">Un seul paiement, sans renouvellement automatique.</p>
       <ul className="liste-coches">
@@ -111,8 +136,8 @@ function CartePasse({ premium }) {
           <Icone nom="coche" taille={18} /> Aucun renouvellement automatique
         </li>
       </ul>
-      <BoutonPremium premium={premium} depuis="/premium" className="bouton-large">
-        Activer pour {prix}
+      <BoutonPremium premium={f} depuis="/premium" className="bouton-large">
+        Activer pour {fcfa(f.prix)}
       </BoutonPremium>
       <p className="carte-passe-note">Ton passe démarre dès la confirmation du paiement.</p>
       <p className="carte-passe-note">
@@ -123,12 +148,12 @@ function CartePasse({ premium }) {
 }
 
 function Comparaison({ premium }) {
-  const jours = joursPremium(premium);
+  const formules = formulesPremium(premium);
   const lignes = [
     ["Parties", "Les parties gratuites", "Toutes les parties"],
     ["Nouvelles parties", "Seulement les gratuites", "Dès leur sortie"],
-    ["Durée", "Sans limite", `${jours} jours, renouvelables`],
-    ["Prix", "Gratuit", `${fcfa(premium.prix)} / ${jours} jours`],
+    ["Durée", "Sans limite", `${formules.map((f) => duree(f.duree_jours)).join(" ou ")}, renouvelable`],
+    ["Prix", "Gratuit", formules.map((f) => prixPremium(f)).join(" · ")],
   ];
   return (
     <section className="premium-bloc" aria-label="Gratuit ou Premium">
@@ -154,10 +179,10 @@ function Comparaison({ premium }) {
 }
 
 function Questions({ premium }) {
-  const jours = joursPremium(premium);
+  const durees = formulesPremium(premium).map((f) => duree(f.duree_jours)).join(" ou ");
   const [ouverte, setOuverte] = useState(0);
   const questions = [
-    ["Quand commence mon passe ?", `Dès la confirmation du paiement, pour ${jours} jours. Si ton passe est encore actif, les nouveaux jours s'ajoutent à la fin.`],
+    ["Quand commence mon passe ?", `Dès la confirmation du paiement, pour la durée choisie (${durees}). Si ton passe est encore actif, les nouveaux jours s'ajoutent à la fin.`],
     ["Est-ce un abonnement automatique ?", "Non. Tu paies une fois et tu renouvelles quand tu veux. Aucun prélèvement automatique."],
     ["Quelles séries sont incluses ?", "Toutes les séries d'Orci, et chaque nouvelle partie dès sa sortie."],
     ["Comment je paie ?", "Avec Mobile Money, sur la page de paiement sécurisée. Selon ton pays, la carte bancaire et PayPal sont aussi proposés."],

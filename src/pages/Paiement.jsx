@@ -8,7 +8,7 @@
 // bientôt » et peut laisser un message au formateur.
 
 import { useEffect, useState } from "react";
-import { devinerOperateur, fcfa, lienWhatsApp } from "../lib/format.js";
+import { devinerOperateur, duree, fcfa, lienWhatsApp } from "../lib/format.js";
 import { Lien, naviguer } from "../lib/routeur.jsx";
 import { fonction, rpc, sessionActuelle } from "../lib/supa.js";
 import { jetonCompte, useCompte } from "../lib/compte.js";
@@ -95,7 +95,7 @@ export default function Paiement({ slug }) {
         <p className="recap-titre">{offre.titre}</p>
         <p className="recap-prix">
           {fcfa(offre.prix)}
-          {offre.facturation === "mensuel" ? <span className="prix-periode"> / mois</span> : null}
+          {offre.facturation === "mensuel" ? <span className="prix-periode"> / {duree(offre.duree_jours, { apres: true })}</span> : null}
         </p>
       </div>
     </>

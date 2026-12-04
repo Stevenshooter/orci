@@ -6560,3 +6560,39 @@ details.avance[open] > summary {
   height: 100%;
   object-fit: cover;
 }
+
+/* ------------------------------------------ Premium : plusieurs formules */
+
+.formules,
+.choix-premium {
+  display: grid;
+  gap: 10px;
+}
+
+button.formule {
+  width: 100%;
+  color: var(--encre);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+button.formule:hover:not(.formule-choisie) {
+  border-color: var(--ligne-3);
+}
+
+button.formule:focus-visible {
+  outline: 2px solid var(--lavande);
+  outline-offset: 2px;
+}
+
+.formule:not(.formule-choisie) .formule-radio {
+  border-color: var(--ligne-3);
+  background: transparent;
+  box-shadow: none;
+}
+
+.choix-premium .bouton {
+  width: 100%;
+}
