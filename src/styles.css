@@ -6305,6 +6305,65 @@ details.avance[open] > summary {
   }
 }
 
+/* Une bannière qui porte déjà son titre : elle se voit en entier (16:9, rien
+   de coupé) ; les boutons se posent en bas, sur un dégradé. Sur téléphone, ils
+   passent sous l'image. */
+
+.heros-titree .heros-banniere {
+  object-position: center;
+}
+
+.heros-titree .heros-grille {
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  align-items: end;
+  padding: 28px 36px;
+  background: linear-gradient(0deg, var(--degrade-bas) 0%, rgb(13 10 20 / 0.55) 24%, transparent 48%);
+}
+
+.heros-titree .heros-texte {
+  gap: 10px;
+  max-width: none;
+}
+
+.heros-titree .heros-resume {
+  display: none;
+}
+
+.heros-titree .heros-actions {
+  margin-top: 2px;
+}
+
+@container (max-width: 640px) {
+  .heros-titree .heros-fond {
+    position: relative;
+    z-index: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .heros-titree .heros-fond img {
+    object-position: center;
+  }
+
+  .heros-titree .heros-grille {
+    aspect-ratio: auto;
+    padding: 4px 14px 16px;
+    background: none;
+  }
+
+  .heros-titree .heros-texte {
+    padding: 8px 4px 0;
+    border: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .heros-titree .heros-resume {
+    display: -webkit-box;
+  }
+}
+
 /* -------------------------------------- Mini-séries : la page des créateurs */
 
 .creer-tete {

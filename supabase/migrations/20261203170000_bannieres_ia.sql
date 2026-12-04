@@ -9,6 +9,9 @@
 alter table public.series add column if not exists banniere_url text;
 alter table public.series add column if not exists captures jsonb not null default '[]'::jsonb
   check (jsonb_typeof(captures) = 'array');
+-- Une bannière faite à la main porte souvent déjà le titre de la série, en
+-- grand : l'accueil la montre alors en entier, sans écrire le titre par-dessus.
+alter table public.series add column if not exists banniere_titree boolean not null default false;
 -- Ce que l'IA a retenu de la série (description des personnages, du décor, de
 -- l'ambiance) : la bannière se redessine sans refaire regarder les vidéos.
 alter table public.series add column if not exists ia jsonb;
@@ -22,7 +25,7 @@ language sql stable security definer set search_path = '' as $$
     'series', coalesce((
       select jsonb_agg(jsonb_build_object(
                'slug', s.slug, 'titre', s.titre, 'synopsis', s.synopsis, 'genre', s.genre,
-               'pochette_url', s.pochette_url, 'banniere_url', s.banniere_url,
+               'pochette_url', s.pochette_url, 'banniere_url', s.banniere_url, 'banniere_titree', s.banniere_titree,
                'nouveaute', p.nouveaute, 'lectures', s.lectures,
                'parties', coalesce(p.parties, '[]'::jsonb)
              ) order by coalesce(p.nouveaute, s.created_at) desc)

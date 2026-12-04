@@ -99,8 +99,13 @@ function Heros({ serie, tendance, premiumActif }) {
 
   // La bannière (16:9) couvre tout le cadre sur grand écran ; sur téléphone,
   // le cadre est vertical et la pochette (9:16) la remplace quand elle existe.
+  // Une bannière qui porte déjà le titre se montre en entière, partout : le
+  // titre n'est pas réécrit par-dessus et la pochette ne la remplace pas.
   const plein = Boolean(serie.banniere_url);
-  const classes = ["heros", plein ? "heros-plein" : "", plein && serie.pochette_url ? "heros-avec-pochette" : ""].filter(Boolean).join(" ");
+  const titree = plein && Boolean(serie.banniere_titree);
+  const classes = ["heros", plein ? "heros-plein" : "", titree ? "heros-titree" : "", plein && !titree && serie.pochette_url ? "heros-avec-pochette" : ""]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <section className={classes} aria-label="À la une">
@@ -120,7 +125,7 @@ function Heros({ serie, tendance, premiumActif }) {
               </Lien>
             ) : null}
           </div>
-          <h2 className="heros-titre">{serie.titre}</h2>
+          <h2 className={`heros-titre ${titree ? "cache-visuel" : ""}`}>{serie.titre}</h2>
           {serie.synopsis ? <p className="heros-resume">{serie.synopsis}</p> : null}
           <p className="heros-meta">{meta}</p>
           <div className="heros-actions">

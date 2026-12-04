@@ -10,6 +10,7 @@
 
 import { useState } from "react";
 import { decouper, captures as tirerCaptures } from "../lib/decoupe.js";
+import { imageAffiche, typeImage } from "../lib/image.js";
 import { cheminStockage, fonction, inserer, modifier, supprimerFichier, televerser, televerserImage } from "../lib/supa.js";
 import { Bouton, Icone, useDonnees } from "../ui.jsx";
 
@@ -233,6 +234,47 @@ export function PanneauIA({ serie, onChange, onIA }) {
     }
   }
 
+  // Une bannière faite à la main (Canva, générateur d'images…) : elle porte
+  // en général le titre, d'où la case cochée d'avance.
+  async function importerBanniere(ev) {
+    const brut = ev.target.files?.[0];
+    ev.target.value = "";
+    if (!brut) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(typeImage(brut))) {
+      setMessage({ type: "erreur", texte: "Choisis une image JPG, PNG ou WebP." });
+      return;
+    }
+    setEnvoi("import");
+    setMessage(null);
+    try {
+      const fichier = await imageAffiche(brut, { cote: 2000, qualite: 0.86 });
+      if (fichier.size > 10 * 1024 * 1024) throw new Error("L'image dépasse 10 Mo. Réduis-la avant de l'envoyer.");
+      const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[fichier.type] ?? "jpg";
+      const url = await televerserImage(`series/${serie.id}/banniere-${Date.now()}.${ext}`, fichier);
+      await modifier("series", `id=eq.${serie.id}`, { banniere_url: url, banniere_titree: true });
+      const ancienne = cheminStockage(serie.banniere_url, "medias");
+      if (ancienne) supprimerFichier("medias", ancienne);
+      setMessage({ type: "succes", texte: "Bannière en place." });
+      onChange();
+    } catch (err) {
+      setMessage({ type: "erreur", texte: err.message });
+    } finally {
+      setEnvoi(null);
+    }
+  }
+
+  async function basculerTitree() {
+    setEnvoi("titree");
+    try {
+      await modifier("series", `id=eq.${serie.id}`, { banniere_titree: !serie.banniere_titree });
+      onChange();
+    } catch (err) {
+      setMessage({ type: "erreur", texte: err.message });
+    } finally {
+      setEnvoi(null);
+    }
+  }
+
   async function retirerBanniere() {
     setEnvoi("retrait");
     try {
@@ -256,11 +298,36 @@ export function PanneauIA({ serie, onChange, onIA }) {
           <img src={serie.banniere_url} alt="Bannière de la série" />
         ) : (
           <span className="texte-doux petit">
-            {pret ? "Pas encore de bannière : importe un épisode, ou dessine-la ici." : "La bannière se dessine avec l'IA (clé Gemini à ajouter)."}
+            {pret ? "Pas encore de bannière : importe la tienne, ou laisse l'IA la dessiner." : "Pas encore de bannière : importe la tienne."}
           </span>
         )}
       </div>
-      <p className="texte-doux petit">Format 16:9, sans texte : elle couvre tout le cadre « À la une » sur ordinateur et tablette. Sur téléphone, c'est la pochette qui s'affiche.</p>
+      <p className="texte-doux petit">
+        Format 16:9 (par exemple 2000 × 1125). Elle remplit tout le cadre « À la une » de l'accueil. Une bannière avec le titre écrit dessus se montre en
+        entier, partout ; sans titre, Orci l'écrit par-dessus, et sur téléphone la pochette prend le relais.
+      </p>
+      {serie.banniere_url ? (
+        <label className="interrupteur">
+          <input type="checkbox" checked={Boolean(serie.banniere_titree)} onChange={basculerTitree} disabled={Boolean(envoi)} />
+          <span className="interrupteur-piste" aria-hidden="true" />
+          <span>
+            <strong>Le titre est déjà sur la bannière</strong>
+            <span className="texte-doux petit bloc">{serie.banniere_titree ? "Orci ne le réécrit pas par-dessus." : "Orci écrit le titre sur la gauche de l'image."}</span>
+          </span>
+        </label>
+      ) : null}
+      <div className="rangee">
+        <label className={`bouton bouton-discret ${envoi === "import" ? "en-charge" : ""}`}>
+          {envoi === "import" ? <span className="roue" aria-hidden="true" /> : <Icone nom="plus" taille={18} />}
+          <span>{serie.banniere_url ? "Changer la bannière" : "Importer ma bannière"}</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,.avif" onChange={importerBanniere} hidden disabled={Boolean(envoi)} />
+        </label>
+        {serie.banniere_url ? (
+          <Bouton variante="discret" icone="poubelle" charge={envoi === "retrait"} disabled={Boolean(envoi)} onClick={retirerBanniere}>
+            Retirer
+          </Bouton>
+        ) : null}
+      </div>
       {pret ? (
         <div className="rangee">
           <Bouton variante="discret" icone="eclair" charge={envoi === "banniere"} disabled={Boolean(envoi) || !peutDessiner} onClick={() => lancer("banniere")}>
@@ -272,14 +339,9 @@ export function PanneauIA({ serie, onChange, onIA }) {
           <Bouton variante="discret" icone="rafraichir" charge={envoi === "analyse"} disabled={Boolean(envoi) || !importees} onClick={() => lancer("analyse")}>
             Réécrire le résumé
           </Bouton>
-          {serie.banniere_url ? (
-            <Bouton variante="discret" icone="poubelle" charge={envoi === "retrait"} disabled={Boolean(envoi)} onClick={retirerBanniere}>
-              Retirer
-            </Bouton>
-          ) : null}
         </div>
       ) : null}
-      {envoi && envoi !== "retrait" ? <p className="texte-doux petit">L'IA travaille (30 secondes à 1 minute)…</p> : null}
+      {envoi === "analyse" || envoi === "banniere" || envoi === "pochette" ? <p className="texte-doux petit">L'IA travaille (30 secondes à 1 minute)…</p> : null}
       {message ? (
         <p className={`petit ${message.type === "succes" ? "texte-succes" : "texte-alerte"}`} role="status">{message.texte}</p>
       ) : null}

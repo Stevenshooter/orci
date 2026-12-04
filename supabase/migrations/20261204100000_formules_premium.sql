@@ -37,7 +37,7 @@ language sql stable security definer set search_path = '' as $$
     'series', coalesce((
       select jsonb_agg(jsonb_build_object(
                'slug', s.slug, 'titre', s.titre, 'synopsis', s.synopsis, 'genre', s.genre,
-               'pochette_url', s.pochette_url, 'banniere_url', s.banniere_url,
+               'pochette_url', s.pochette_url, 'banniere_url', s.banniere_url, 'banniere_titree', s.banniere_titree,
                'nouveaute', p.nouveaute, 'lectures', s.lectures,
                'parties', coalesce(p.parties, '[]'::jsonb)
              ) order by coalesce(p.nouveaute, s.created_at) desc)

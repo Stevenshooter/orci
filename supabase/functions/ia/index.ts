@@ -206,7 +206,9 @@ async function illustrer(serie: Ligne, format: "banniere" | "pochette") {
 
   const colonne = banniere ? "banniere_url" : "pochette_url";
   const ancienne = serie[colonne] as string | null;
-  const { error } = await admin().from("series").update({ [colonne]: url }).eq("id", serie.id);
+  // Une bannière de l'IA n'a jamais de texte : Orci écrit le titre par-dessus.
+  const maj = banniere ? { banniere_url: url, banniere_titree: false } : { pochette_url: url };
+  const { error } = await admin().from("series").update(maj).eq("id", serie.id);
   if (error) throw new Error(`Image non enregistrée : ${error.message}`);
 
   // L'ancienne image d'Orci part ; une image venue d'ailleurs reste où elle est.
