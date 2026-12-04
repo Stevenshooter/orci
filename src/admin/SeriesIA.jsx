@@ -1,8 +1,8 @@
 // L'IA du studio des séries.
 //
 // ImportEpisode : le créateur choisit un épisode complet ; le navigateur le
-// découpe en parties d'environ 50 secondes (sans réencodage), en tire quelques
-// images, envoie les parties, puis l'IA regarde la série : résumé, genre,
+// découpe en parties d'environ 50 secondes (compressées si elles sont lourdes),
+// en tire quelques images, envoie chaque partie dès qu'elle est prête, puis l'IA regarde la série : résumé, genre,
 // titres, et la bannière dessinée d'après les vraies images.
 //
 // PanneauIA : la bannière de la série, et de quoi la redessiner, refaire le
@@ -15,6 +15,22 @@ import { cheminStockage, fonction, inserer, modifier, supprimerFichier, televers
 import { Bouton, Icone, useDonnees } from "../ui.jsx";
 
 const MAX_PARTIE = 50 * 1024 * 1024;
+
+/** `n` essais, avec une pause qui s'allonge : un réseau mobile coupe souvent. */
+async function essayer(n, faire) {
+  for (let essai = 1; ; essai++) {
+    try {
+      return await faire(essai);
+    } catch (e) {
+      if (essai >= n || (e.statut && e.statut !== 0 && e.statut < 500 && e.statut !== 408 && e.statut !== 429)) throw e;
+      await new Promise((r) => setTimeout(r, 2000 * essai));
+    }
+  }
+}
+
+function dureeCourte(s) {
+  return s < 60 ? `${s} s` : `${Math.round(s / 60)} min`;
+}
 
 /** La clé Gemini est-elle posée ? (null pendant la vérification) */
 function useIA() {
@@ -39,7 +55,7 @@ async function passeIA(serie, { pochette, etape }) {
 }
 
 const ETAPES = [
-  ["decoupe", "Découpe en parties de 50 secondes"],
+  ["decoupe", "Découpe en parties de 50 secondes (et compression)"],
   ["envoi", "Envoi des parties"],
   ["analyse", "L'IA regarde la série : résumé, genre, titres"],
   ["banniere", "L'IA dessine la bannière"],
@@ -76,55 +92,116 @@ export function ImportEpisode({ serie, prochaine, onChange, onIA }) {
 
     let enCours = "decoupe";
     try {
-      // 1. La découpe, dans ce navigateur.
-      etape("decoupe", "en-cours");
-      const { duree, parties } = await decouper(fichier, { progression: (p, m) => detail(m, p) });
-      const trop = parties.find((p) => p.fichier.size > MAX_PARTIE);
-      if (trop) {
-        throw new Error(
-          `Une partie pèse ${Math.ceil(trop.fichier.size / 1048576)} Mo : 50 Mo au plus. Exporte l'épisode en 720p (ou 1080p léger), puis réessaie.`,
-        );
-      }
-      etape("decoupe", "fait");
-
-      // 2. Quelques images de l'épisode, pour que l'IA dessine les vrais personnages.
-      enCours = "envoi";
-      etape("envoi", "en-cours");
-      detail("Préparation des images de l'épisode…");
-      const images = await tirerCaptures(fichier, duree);
-      const urls = [];
-      const t = Date.now();
-      for (const [i, img] of images.entries()) {
-        try {
-          urls.push(await televerserImage(`series/${serie.id}/captures/${t}-${i + 1}.jpg`, img));
-        } catch {
-          // une capture perdue n'empêche rien
+      // 1. Quelques images de l'épisode, pour que l'IA dessine les vrais
+      //    personnages. Elles partent pendant la découpe.
+      const capturesEnvoyees = (async () => {
+        const images = await tirerCaptures(fichier, null).catch(() => []);
+        const urls = [];
+        const t = Date.now();
+        for (const [i, img] of images.entries()) {
+          try {
+            urls.push(await televerserImage(`series/${serie.id}/captures/${t}-${i + 1}.jpg`, img));
+          } catch {
+            // une capture perdue n'empêche rien
+          }
         }
-      }
-      if (urls.length) {
+        if (!urls.length) return;
         await modifier("series", `id=eq.${serie.id}`, { captures: urls });
         for (const u of serie.captures ?? []) {
           const c = cheminStockage(u, "medias");
           if (c) supprimerFichier("medias", c);
         }
-      }
+      })().catch(() => {});
 
-      // 3. Les parties, une par une, à la suite des parties existantes.
-      for (const [i, p] of parties.entries()) {
-        const numero = prochaine + i;
-        const chemin = `${serie.id}/${numero}-${Date.now()}.mp4`;
-        const base = `Partie ${numero} (${i + 1} sur ${parties.length})`;
-        detail(`${base} : envoi…`, i / parties.length);
-        await televerser("episodes", chemin, p.fichier, {
-          progression: (x) => detail(`${base} : ${Math.round(x * 100)} %`, (i + x) / parties.length),
-        });
-        try {
-          await inserer("episodes", { serie_id: serie.id, numero, titre: null, video: chemin, duree: p.duree, gratuit: numero === 1 });
-        } catch (err) {
-          supprimerFichier("episodes", chemin);
-          throw err.code === "23505" ? new Error(`La partie ${numero} existe déjà. Recharge la page, puis réessaie.`) : err;
+      // 2. La découpe (et la compression), dans ce navigateur. Chaque partie
+      //    prête part aussitôt, pendant que la suivante se prépare.
+      etape("decoupe", "en-cours");
+      let prepa = "Lecture de la vidéo…";
+      let envoi = null;
+      let envoyees = 0;
+      let total = null;
+      const afficher = () => {
+        const lignes = [envoi, prepa].filter(Boolean).join(" · ");
+        const p = total ? (envoyees + (envoi ? envoiFraction : 0)) / total : null;
+        detail(lignes, p);
+      };
+      let envoiFraction = 0;
+      const file = [];
+      let reveil = null;
+      let decoupeFinie = false;
+      const attendrePartie = () =>
+        file.length || decoupeFinie ? Promise.resolve() : new Promise((r) => (reveil = r));
+
+      const envoiParties = (async () => {
+        for (let i = 0; ; i++) {
+          await attendrePartie();
+          const p = file.shift();
+          if (!p) return;
+          if (p.fichier.size > MAX_PARTIE) {
+            throw new Error(
+              `Une partie pèse ${Math.ceil(p.fichier.size / 1048576)} Mo : 50 Mo au plus. Exporte l'épisode en 720p, puis réessaie.`,
+            );
+          }
+          const numero = prochaine + i;
+          const chemin = `${serie.id}/${numero}-${Date.now()}.mp4`;
+          const taille = `${(p.fichier.size / 1048576).toFixed(1).replace(".", ",")} Mo`;
+          const debutEnvoi = Date.now();
+          await essayer(3, (essai) =>
+            televerser("episodes", chemin, p.fichier, {
+              progression: (x) => {
+                envoiFraction = x;
+                const s = (Date.now() - debutEnvoi) / 1000;
+                const reste = x > 0.05 && s > 3 ? Math.round((s / x) * (1 - x)) : null;
+                envoi = `Envoi de la partie ${numero} (${taille}) : ${Math.round(x * 100)} %${reste != null ? `, encore ~${dureeCourte(reste)}` : ""}${essai > 1 ? ` (essai ${essai})` : ""}`;
+                afficher();
+              },
+            }),
+          );
+          try {
+            await inserer("episodes", { serie_id: serie.id, numero, titre: null, video: chemin, duree: p.duree, gratuit: numero === 1 });
+          } catch (err) {
+            supprimerFichier("episodes", chemin);
+            throw err.code === "23505" ? new Error(`La partie ${numero} existe déjà. Recharge la page, puis réessaie.`) : err;
+          }
+          envoyees += 1;
+          envoiFraction = 0;
+          envoi = `${envoyees} partie${envoyees > 1 ? "s" : ""} en ligne${total ? ` sur ${total}` : ""}`;
+          afficher();
+          onChange();
         }
-      }
+      })();
+      const decoupage = decouper(fichier, {
+        progression: (_, m) => {
+          prepa = m;
+          afficher();
+        },
+        surPartie: (p, i, n) => {
+          total = n;
+          if (i === 0) {
+            etape("envoi", "en-cours");
+            enCours = "envoi";
+          }
+          file.push(p);
+          reveil?.();
+        },
+      }).then(
+        (r) => {
+          etape("decoupe", "fait");
+          prepa = null;
+          afficher();
+          return r;
+        },
+        (e) => {
+          enCours = "decoupe";
+          throw e;
+        },
+      ).finally(() => {
+        decoupeFinie = true;
+        reveil?.();
+      });
+      // Une erreur d'envoi arrête l'import tout de suite, sans attendre la découpe.
+      const [{ parties }] = await Promise.all([decoupage, envoiParties]);
+      await capturesEnvoyees;
       etape("envoi", "fait");
       onChange();
 

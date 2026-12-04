@@ -1,15 +1,21 @@
 // Découper un épisode complet en parties d'environ 50 secondes, dans le
 // navigateur du créateur, avant tout envoi.
 //
-// Rien n'est réencodé : chaque partie recopie les images et le son d'origine,
-// entre deux images clés (les seuls endroits où une vidéo peut commencer
-// proprement). La découpe prend donc quelques secondes, même pour un long
-// épisode, et chaque partie reste sous la limite d'envoi de Supabase (50 Mo).
-// Mediabunny ne se charge qu'ici, dans le studio.
+// Les coupes tombent sur des images clés (les seuls endroits où une vidéo peut
+// commencer proprement).
+//
+// Une vidéo lourde (plus de 720p ou plus de 1,8 Mbit/s) est recompressée en
+// 720p à environ 1,1 Mbit/s : c'est l'envoi qui prend du temps, pas la
+// découpe, et une partie de 50 s passe de ~20 Mo à ~7 Mo. Les spectateurs, sur
+// données mobiles, y gagnent autant. Une vidéo déjà légère est recopiée telle
+// quelle, en quelques secondes. Mediabunny ne se charge qu'ici, dans le studio.
 
 const CIBLE = 50; // secondes par partie
 const MIN_FIN = 15; // une dernière partie plus courte rejoint la précédente
 const MIN_PARTIE = 25; // pas de coupe si l'image clé la plus proche fait une partie trop courte
+const COTE = 720; // petit côté des parties recompressées
+const DEBIT = 1_100_000; // bit/s de l'image recompressée
+const DEBIT_MAX = 1_800_000; // au-delà (image + son), on recompresse
 
 /**
  * Les points de coupe (en secondes) : 0, puis une image clé vers 50 s, 100 s…
@@ -32,14 +38,18 @@ export function pointsDeCoupe(duree, imageCleAvant, imageCleApres) {
   })();
 }
 
+const pair = (n) => Math.max(2, 2 * Math.round(n / 2));
+
 /**
  * Découpe `fichier` et rend les parties, l'une après l'autre :
  *   [{ fichier: File (MP4), debut, fin, duree }]
- * `progression(fraction, message)` suit l'avancement.
+ * `progression(fraction, message)` suit l'avancement. `surPartie(partie, i,
+ * total)` est appelé dès qu'une partie est prête, sans l'attendre : l'envoi
+ * de la partie 1 commence pendant que la partie 2 se prépare.
  */
-export async function decouper(fichier, { progression = () => {} } = {}) {
+export async function decouper(fichier, { progression = () => {}, surPartie = () => {} } = {}) {
   const mb = await import("mediabunny");
-  const { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, EncodedPacketSink, ALL_FORMATS } = mb;
+  const { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, EncodedPacketSink, ALL_FORMATS, canEncodeVideo } = mb;
 
   progression(0, "Lecture de la vidéo…");
   const input = new Input({ source: new BlobSource(fichier), formats: ALL_FORMATS });
@@ -59,30 +69,59 @@ export async function decouper(fichier, { progression = () => {} } = {}) {
   const total = points.length - 1;
   const nom = fichier.name.replace(/\.[^.]+$/, "") || "episode";
 
-  const parties = [];
-  for (let i = 0; i < total; i++) {
-    const debut = points[i];
-    const fin = points[i + 1];
+  // Recompresser ? Seulement si la vidéo est lourde et que ce navigateur sait
+  // encoder du H.264 à cette taille.
+  const largeur = video.displayWidth;
+  const hauteur = video.displayHeight;
+  const debit = (fichier.size * 8) / duree;
+  const petit = Math.min(largeur, hauteur);
+  const echelle = Math.min(1, COTE / petit);
+  const cible = { width: pair(largeur * echelle), height: pair(hauteur * echelle) };
+  let compresser = (petit > COTE || debit > DEBIT_MAX) && (await canEncodeVideo("avc", { ...cible, bitrate: DEBIT }).catch(() => false));
+
+  async function convertir(debut, fin, i, recompresser) {
     const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
     const conversion = await Conversion.init({
       input,
       output,
-      // Le début tombe sur une image clé : la copie commence pile là.
+      // Le début tombe sur une image clé : une copie commence pile là.
       trim: { start: debut, end: fin },
+      video: recompresser ? { ...cible, fit: "contain", codec: "avc", bitrate: DEBIT, keyFrameInterval: 2 } : undefined,
       showWarnings: false,
     });
-    if (!conversion.isValid) {
+    if (!conversion.isValid) return null;
+    const verbe = recompresser ? "Compression" : "Découpe";
+    conversion.onProgress = (p) => progression((i + p) / total, `${verbe} de la partie ${i + 1} sur ${total}…`);
+    await conversion.execute();
+    return output.target.buffer;
+  }
+
+  const parties = [];
+  for (let i = 0; i < total; i++) {
+    const debut = points[i];
+    const fin = points[i + 1];
+    let octets = null;
+    if (compresser) {
+      try {
+        octets = await convertir(debut, fin, i, true);
+      } catch {
+        octets = null;
+      }
+      // L'encodeur a lâché : la suite est recopiée telle quelle.
+      if (!octets) compresser = false;
+    }
+    if (!octets) octets = await convertir(debut, fin, i, false);
+    if (!octets) {
       throw new Error("Cette vidéo ne peut pas être découpée dans ce navigateur. Exporte-la en MP4 (H.264 + AAC), puis réessaie.");
     }
-    conversion.onProgress = (p) => progression((i + p) / total, `Découpe de la partie ${i + 1} sur ${total}…`);
-    await conversion.execute();
-    const octets = output.target.buffer;
-    parties.push({
+    const partie = {
       fichier: new File([octets], `${nom}-${String(i + 1).padStart(2, "0")}.mp4`, { type: "video/mp4" }),
       debut,
       fin,
       duree: Math.max(1, Math.round(fin - debut)),
-    });
+    };
+    parties.push(partie);
+    surPartie(partie, i, total);
   }
   progression(1, `${total} partie${total > 1 ? "s" : ""} prête${total > 1 ? "s" : ""}.`);
   return { duree, parties };
