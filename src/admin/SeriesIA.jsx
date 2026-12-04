@@ -9,6 +9,7 @@
 // résumé ou dessiner la pochette.
 
 import { useState } from "react";
+import { TOUT_GRATUIT } from "../config.js";
 import { decouper, captures as tirerCaptures } from "../lib/decoupe.js";
 import { imageAffiche, typeImage } from "../lib/image.js";
 import { cheminStockage, fonction, inserer, modifier, supprimerFichier, televerser, televerserImage } from "../lib/supa.js";
@@ -158,7 +159,7 @@ export function ImportEpisode({ serie, prochaine, onChange, onIA }) {
             }),
           );
           try {
-            await inserer("episodes", { serie_id: serie.id, numero, titre: null, video: chemin, duree: p.duree, gratuit: numero === 1 });
+            await inserer("episodes", { serie_id: serie.id, numero, titre: null, video: chemin, duree: p.duree, gratuit: TOUT_GRATUIT || numero === 1 });
           } catch (err) {
             supprimerFichier("episodes", chemin);
             throw err.code === "23505" ? new Error(`La partie ${numero} existe déjà. Recharge la page, puis réessaie.`) : err;
@@ -241,7 +242,8 @@ export function ImportEpisode({ serie, prochaine, onChange, onIA }) {
       </div>
       <p className="texte-doux petit">
         Orci le découpe en parties d'environ 50 secondes (à partir de la partie {prochaine})
-        {pret ? ", puis l'IA écrit le résumé, nomme les parties et dessine la bannière de la série." : "."} La partie 1 reste gratuite.
+        {pret ? ", puis l'IA écrit le résumé, nomme les parties et dessine la bannière de la série." : "."}{" "}
+        {TOUT_GRATUIT ? "Toutes les parties sont gratuites (période d'essai)." : "La partie 1 reste gratuite."}
       </p>
       {pret === false ? (
         <p className="texte-doux petit">

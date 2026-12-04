@@ -4,6 +4,7 @@
 // passante, mais il se partage.
 
 import { useState } from "react";
+import { TOUT_GRATUIT } from "../config.js";
 import { duree as nomDuree, fcfa } from "../lib/format.js";
 import { imageAffiche, typeImage } from "../lib/image.js";
 import { cheminStockage, inserer, lire, modifier, rpc, supprimer, supprimerFichier, televerser, televerserImage } from "../lib/supa.js";
@@ -529,7 +530,7 @@ function LignePartie({ serie, partie, onChange }) {
 
 function AjoutPartie({ serie, numero, onAjout }) {
   const [titre, setTitre] = useState("");
-  const [gratuit, setGratuit] = useState(numero === 1);
+  const [gratuit, setGratuit] = useState(TOUT_GRATUIT || numero === 1);
   const [lien, setLien] = useState("");
   const [envoi, setEnvoi] = useState(null); // null, { progression }, ou "lien"
   const [erreur, setErreur] = useState(null);

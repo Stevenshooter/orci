@@ -18,3 +18,8 @@ export const FIREBASE = {
   projectId: "orci-9e4ad",
   appId: "1:545889209294:web:386b3c6e66ebb88bfeb99f",
 };
+
+// Période d'essai des séries : toute nouvelle partie est gratuite. Repasser à
+// false pour revenir à « la partie 1 gratuite, la suite Premium ». Chaque partie
+// se règle aussi à la main dans le Studio.
+export const TOUT_GRATUIT = true;
