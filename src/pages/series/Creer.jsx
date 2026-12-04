@@ -43,7 +43,17 @@ export default function Creer() {
             <span>Ouvrir le Studio</span>
           </Lien>
         </section>
-      ) : null}
+      ) : (
+        <section className="creer-studio" aria-label="Connexion au Studio">
+          <p>
+            <strong>Tu publies déjà sur Orci ?</strong>
+            <span>Connecte-toi pour importer tes épisodes et gérer tes séries.</span>
+          </p>
+          <Lien className="bouton bouton-blanc" href="/connexion">
+            <span>Se connecter au Studio</span>
+          </Lien>
+        </section>
+      )}
 
       <section className="creer-tete">
         <MarqueCreer taille="grande" />
