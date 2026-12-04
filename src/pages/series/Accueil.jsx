@@ -46,8 +46,11 @@ export default function Accueil() {
   // À la une : la série la plus regardée, sinon la plus récente, pourvu
   // qu'elle ait une image et au moins une partie. Une série avec sa bannière
   // passe devant : elle remplit tout le cadre.
+  // À la une : d'abord une série qu'on peut regarder, sinon une série annoncée
+  // (publiée avant ses parties) qui a déjà sa bannière.
   const candidates = [...top, ...series].filter((s) => s.parties.length);
-  const vedette = candidates.find((s) => s.banniere_url) ?? candidates.find((s) => s.pochette_url) ?? null;
+  const vedette =
+    candidates.find((s) => s.banniere_url) ?? candidates.find((s) => s.pochette_url) ?? series.find((s) => s.banniere_url) ?? null;
 
   return (
     <Coquille actif="/" premium={premium} jeton={jeton}>
@@ -93,9 +96,9 @@ function Heros({ serie, tendance, premiumActif }) {
   const n = parties.length;
   const pos = positionLecture(serie.slug);
   const reprise = parties.find((p) => p.numero === (pos?.numero ?? partieVue(serie.slug))) ?? null;
-  const cible = reprise ?? parties[0];
-  const gratuites = premiumActif ? null : texteGratuites(parties);
-  const meta = [reprise ? `Partie ${reprise.numero} sur ${n}` : `${n} partie${n > 1 ? "s" : ""}`, gratuites].filter(Boolean).join(" · ");
+  const cible = reprise ?? parties[0] ?? null;
+  const gratuites = premiumActif || !n ? null : texteGratuites(parties);
+  const meta = !n ? "Bientôt sur Orci" : [reprise ? `Partie ${reprise.numero} sur ${n}` : `${n} partie${n > 1 ? "s" : ""}`, gratuites].filter(Boolean).join(" · ");
 
   // La bannière (16:9) couvre tout le cadre sur grand écran ; sur téléphone,
   // le cadre est vertical et la pochette (9:16) la remplace quand elle existe.
@@ -117,7 +120,7 @@ function Heros({ serie, tendance, premiumActif }) {
         <div className="heros-texte">
           <div className="heros-puces">
             <span className="heros-surtitre">
-              <Icone nom={tendance ? "flamme" : "etoile"} taille={15} /> {tendance ? "Tendance" : "Nouveau"}
+              <Icone nom={!n ? "horloge" : tendance ? "flamme" : "etoile"} taille={15} /> {!n ? "Bientôt" : tendance ? "Tendance" : "Nouveau"}
             </span>
             {serie.genre ? (
               <Lien className="genre-pastille" href={`/explorer?genre=${encodeURIComponent(serie.genre)}`}>
@@ -129,10 +132,16 @@ function Heros({ serie, tendance, premiumActif }) {
           {serie.synopsis ? <p className="heros-resume">{serie.synopsis}</p> : null}
           <p className="heros-meta">{meta}</p>
           <div className="heros-actions">
-            <Lien className="bouton bouton-blanc bouton-large" href={`/s/${serie.slug}/${cible.numero}`}>
-              <Icone nom="lecture" taille={18} />
-              <span>{reprise ? "Reprendre" : "Regarder"}</span>
-            </Lien>
+            {cible ? (
+              <Lien className="bouton bouton-blanc bouton-large" href={`/s/${serie.slug}/${cible.numero}`}>
+                <Icone nom="lecture" taille={18} />
+                <span>{reprise ? "Reprendre" : "Regarder"}</span>
+              </Lien>
+            ) : (
+              <Lien className="bouton bouton-blanc bouton-large" href={`/s/${serie.slug}`}>
+                <span>Bientôt</span>
+              </Lien>
+            )}
             <button
               type="button"
               className={`rond rond-grand rond-flou ${dansListe ? "actif" : ""}`}
